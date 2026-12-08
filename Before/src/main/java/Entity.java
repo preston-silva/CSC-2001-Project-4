@@ -50,6 +50,13 @@ public class Entity {
     public static final int TREE_HEALTH_MAX = 3;
     public static final int TREE_HEALTH_MIN = 1;
 
+    // Snowman constant vars
+    public static final String SNOWMAN_KEY = "snowman";
+    public static final String SNOW_KEY = "snow";
+
+    public static final double SNOWMAN_ACTION_PERIOD = 0.5;
+    public static final double SNOWMAN_ANIMATION_PERIOD = 0.2;
+
     // Instance variables
     private final EntityKind kind;
     private final String id;
@@ -319,6 +326,12 @@ public class Entity {
                 scheduler.scheduleEvent(this, Action.createAnimationAction(this, 0), getAnimationPeriod());
                 break;
 
+            case SNOWMAN:
+                scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
+
+                scheduler.scheduleEvent(this, Action.createAnimationAction(this, 0), getAnimationPeriod());
+                break;
+
             default:
         }
     }
@@ -376,7 +389,7 @@ public class Entity {
 
     public double getAnimationPeriod() {
         return switch (this.kind) {
-            case DUDE_FULL, DUDE_NOT_FULL, OBSTACLE, FAIRY, SAPLING, TREE -> this.animationPeriod;
+            case DUDE_FULL, DUDE_NOT_FULL, OBSTACLE, FAIRY, SAPLING, TREE , SNOWMAN-> this.animationPeriod;
             default ->
                     throw new UnsupportedOperationException(String.format("getAnimationPeriod not supported for %s", this.kind));
         };
@@ -494,4 +507,49 @@ public class Entity {
     public static Entity createDudeFull(String id, Point position, double actionPeriod, double animationPeriod, int resourceLimit, List<PImage> images) {
         return new Entity(EntityKind.DUDE_FULL, id, position, images, resourceLimit, 0, actionPeriod, animationPeriod, 0, 0);
     }
+
+    // Snowman entity creation method based on createFairy
+    public static Entity createSnowman(String id, Point position, double actionPeriod, double animationPeriod, List<PImage> images){
+        return new Entity(EntityKind.SNOWMAN, id, position, images, 0, 0, actionPeriod, animationPeriod, 0, 0);
+    }
+
+    // Snowman random tile movement
+    public Point nextPositionSnowman(WorldModel world) {
+        Point[] neighbors = {
+                new Point(this.position.x + 1, this.position.y),
+                new Point(this.position.x - 1, this.position.y),
+                new Point(this.position.x, this.position.y + 1),
+                new Point(this.position.x, this.position.y - 1)
+        };
+
+        List<Point> available = new ArrayList<>();
+
+        for (Point neighbor : neighbors) {
+            if (world.withinBounds(neighbor)
+                    && !world.isOccupied(neighbor)) {
+                available.add(neighbor);
+            }
+        }
+
+        if (available.isEmpty()) {
+            return this.position;
+        }
+
+        int index = Functions.getIntFromRange(available.size(), 0);
+        return available.get(index);
+    }
+
+    // Snowman snow trail activity based on executeFairyActivity
+    public void executeSnowmanActivity(WorldModel world, ImageStore imageStore, EventScheduler scheduler){
+        Point oldPosition = this.position;
+        Point nextPosition = this.nextPositionSnowman(world);
+
+        if(!oldPosition.equals(nextPosition)){
+            world.setBackgroundCell(oldPosition, new Background(SNOW_KEY, imageStore.getImageList(SNOW_KEY)));
+            world.moveEntity(scheduler, this, nextPosition);
+        }
+
+        scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
+    }
+
 }

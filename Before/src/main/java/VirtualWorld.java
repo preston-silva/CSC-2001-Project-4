@@ -27,6 +27,8 @@ public final class VirtualWorld extends PApplet {
     private WorldView view;
     private EventScheduler scheduler;
 
+    private int snowmanCount = 0;
+
     public void settings() {
         size(VIEW_WIDTH, VIEW_HEIGHT);
     }
@@ -62,11 +64,29 @@ public final class VirtualWorld extends PApplet {
         Point pressed = mouseToPoint();
         System.out.println("CLICK! " + pressed.x + ", " + pressed.y);
 
-        Optional<Entity> entityOptional = world.getOccupant(pressed);
-        if (entityOptional.isPresent()) {
-            Entity entity = entityOptional.get();
-            System.out.println(entity.getId() + ": " + entity.getKind() + " : " + entity.getHealth());
+//        Optional<Entity> entityOptional = world.getOccupant(pressed);
+//        if (entityOptional.isPresent()) {
+//            Entity entity = entityOptional.get();
+//            System.out.println(entity.getId() + ": " + entity.getKind() + " : " + entity.getHealth());
+//        }
+
+        // Change 3x3 around curosor to snow
+        for(int dy = -1; dy <= 1; dy++){
+            for(int dx = -1; dx <= 1; dx++){
+                Point tile = new Point(pressed.x + dx, pressed.y + dy);
+                if(world.withinBounds(tile)){
+                    world.setBackgroundCell(tile, new Background(Entity.SNOW_KEY, imageStore.getImageList(Entity.SNOW_KEY)));
+                }
+            }
         }
+        world.getOccupant(pressed).ifPresent(
+                entity -> world.removeEntity(scheduler, entity)
+        );
+
+        Entity snowman = Entity.createSnowman(Entity.SNOWMAN_KEY + "_" + snowmanCount++, pressed, Entity.SNOWMAN_ACTION_PERIOD, Entity.SNOWMAN_ANIMATION_PERIOD, imageStore.getImageList(Entity.SNOWMAN_KEY));
+
+        world.addEntity(snowman);
+        snowman.scheduleActions(scheduler,world, imageStore);
 
     }
 
