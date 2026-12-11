@@ -34,6 +34,7 @@ public final class VirtualWorld extends PApplet {
     private  WorldModel world;
     private  WorldView view;
     private  EventScheduler scheduler;
+    private int nextSnowmanId = 0;
 
     public void settings() {
         size(VIEW_WIDTH, VIEW_HEIGHT);
@@ -66,16 +67,66 @@ public final class VirtualWorld extends PApplet {
 
     // Just for debugging and for P5
     // Be sure to refactor this method as appropriate
+    //refactored
+    @Override
     public void mousePressed() {
-        Point pressed = mouseToPoint();
-        System.out.println("CLICK! " + pressed.x + ", " + pressed.y);
-
-        Optional<Entity> entityOptional = world.getOccupant(pressed);
-        if (entityOptional.isPresent()) {
-            Entity entity = entityOptional.get();
-            System.out.println(entity.getId() + ": " + entity.getClass());
+        Point center = mouseToPoint();
+        if (!world.withinBounds(center)) {
+            return;
         }
 
+        world.getOccupant(center).ifPresent(entity -> {
+            if (entity instanceof Dude || entity instanceof Fairy
+                    || entity instanceof Obstacle || entity instanceof House
+                    || entity instanceof Tree || entity instanceof Stump) {
+                world.removeEntity(scheduler, entity);
+            }
+        });
+
+        Point spawnPosition = paintSnowPatch(center);
+
+        System.out.println("CLICK! " + center.x + ", " + center.y);
+
+        if (spawnPosition == null) {
+            return;
+        }
+
+        Snowman snowman = new Snowman(
+                "snowman_" + nextSnowmanId++,
+                spawnPosition,
+                imageStore.getImageList(Snowman.SNOWMAN_KEY),
+                0.5,
+                0.15,
+                0
+        );
+
+        world.addEntity(snowman);
+        snowman.scheduleActions(scheduler, world, imageStore);
+
+
+    }
+
+    //Paints the in-bounds tiles of a 3-by-3 patch centered on the clicked tile and returns the closest empty tile to the center, or null if the patch is full
+    private Point paintSnowPatch(Point center) {
+        Background snow = new Background("snow", imageStore.getImageList("snow"));
+        Point closestOpenTile = null;
+
+        for (int y = center.y - 1; y <= center.y + 1; y++) {
+            for (int x = center.x - 1; x <= center.x + 1; x++) {
+                Point tile = new Point(x, y);
+                if (world.withinBounds(tile)) {
+                    world.setBackgroundCell(tile, snow);
+
+                    if (!world.isOccupied(tile)
+                            && (closestOpenTile == null
+                            || center.distanceSquared(tile) < center.distanceSquared(closestOpenTile))) {
+                        closestOpenTile = tile;
+                    }
+                }
+            }
+        }
+
+        return closestOpenTile;
     }
 
     public void scheduleActions(WorldModel world, EventScheduler scheduler, ImageStore imageStore) {
