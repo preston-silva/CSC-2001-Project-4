@@ -114,7 +114,8 @@ public final class VirtualWorld extends PApplet {
         for (int y = center.y - 1; y <= center.y + 1; y++) {
             for (int x = center.x - 1; x <= center.x + 1; x++) {
                 Point tile = new Point(x, y);
-                if (world.withinBounds(tile)) {
+                if (world.withinBounds(tile)
+                        && !(world.getOccupancyCell(tile) instanceof Obstacle)) {
                     world.setBackgroundCell(tile, snow);
 
                     if (!world.isOccupied(tile)

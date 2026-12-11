@@ -27,9 +27,7 @@ public class Snowman extends Movable {
      */
     @Override
     public boolean isInvalidMove(WorldModel world, Point destination) {
-        return !world.withinBounds(destination)
-                || (world.isOccupied(destination)
-                && !(world.getOccupancyCell(destination) instanceof Obstacle));
+        return !world.withinBounds(destination) || world.isOccupied(destination);
     }
 
     //Chooses a random valid tile one step up, down, left, or right and returns the current position if no valid step is available
